@@ -475,6 +475,8 @@ const PLATFORM_LABELS = {
     googleLivros: 'Google Livros'
 };
 
+const platformLabel = key => key === 'googleLivros' ? t('platform.googleLivros') : (PLATFORM_LABELS[key] || key);
+
 const PLATFORM_ICONS = {
     netflix: './images/icons/netflix.svg',
     hbomax: './images/icons/hbo-max.svg',
@@ -508,7 +510,7 @@ function favoriteButtonHTML(type, key) {
     return `
         <button class="fav-btn ${active ? 'active' : ''}" type="button"
                 data-fav-type="${type}" data-fav-key="${encodeURIComponent(key)}"
-                aria-label="${active ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">
+                aria-label="${active ? t('fav.remove') : t('fav.add')}">
             <svg viewBox="0 0 24 24" width="22" height="22">
                 <path d="M12 21s-7-4.5-9.5-9.1C.8 8.6 2.6 5 6.1 5c2 0 3.3 1.1 4 2.3.7-1.2 2-2.3 4-2.3 3.5 0 5.3 3.6 3.6 6.9C19 16.5 12 21 12 21z"/>
             </svg>
@@ -527,7 +529,7 @@ function bindFavoriteButtons(root) {
             const key = decodeURIComponent(btn.dataset.favKey);
             const nowFav = toggleFavorite(user.username, type, key);
             btn.classList.toggle('active', nowFav);
-            btn.setAttribute('aria-label', nowFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos');
+            btn.setAttribute('aria-label', nowFav ? t('fav.remove') : t('fav.add'));
         });
     });
 }
@@ -535,14 +537,15 @@ function bindFavoriteButtons(root) {
 function renderMovies(movies, grid = document.getElementById('slider')) {
     if (!grid) return;
     grid.innerHTML = '';
-    movies.forEach(movie => {
+    movies.forEach(raw => {
+        const movie = localizeItem('movie', raw);
         const article = document.createElement('article');
         article.className = 'card';
         article.dataset.title = movie.title;
         article.dataset.description = movie.description || '';
         article.innerHTML = `
-            ${favoriteButtonHTML('movie', movie.title)}
-            <a href="./detalhes.html?type=movie&title=${encodeURIComponent(movie.title)}">
+            ${favoriteButtonHTML('movie', raw.title)}
+            <a href="./detalhes.html?type=movie&title=${encodeURIComponent(raw.title)}">
                 <img src="${movie.image}" alt="${movie.alt}">
                 <h2>${movie.title}</h2>
             </a>
@@ -555,14 +558,15 @@ function renderMovies(movies, grid = document.getElementById('slider')) {
 function renderBooks(books, grid = document.querySelector('.books-grid')) {
     if (!grid) return;
     grid.innerHTML = '';
-    books.forEach(book => {
+    books.forEach(raw => {
+        const book = localizeItem('book', raw);
         const article = document.createElement('article');
         article.className = 'book';
         article.dataset.title = book.title;
         article.dataset.description = book.description || '';
         article.innerHTML = `
-            ${favoriteButtonHTML('book', book.title)}
-            <a href="./detalhes.html?type=book&title=${encodeURIComponent(book.title)}">
+            ${favoriteButtonHTML('book', raw.title)}
+            <a href="./detalhes.html?type=book&title=${encodeURIComponent(raw.title)}">
                 <img src="${book.image}" alt="${book.alt}">
                 <h2>${book.title}</h2>
             </a>
@@ -581,13 +585,14 @@ function renderAuthors(authors, typeByTitle = {}) {
     carousel.innerHTML = '';
     if (dotsContainer) dotsContainer.innerHTML = '';
 
-    authors.forEach((author, i) => {
-        const worksLabel = author.works.length > 1 ? 'Obras' : 'Obra';
+    authors.forEach((raw, i) => {
+        const author = localizeItem('author', raw);
+        const worksLabel = author.works.length > 1 ? t('home.works') : t('home.work');
         const worksList = author.works.map(w => {
             const type = typeByTitle[w];
             return type
-                ? `<li><a class="work-link" href="./detalhes.html?type=${type}&title=${encodeURIComponent(w)}">${w}</a></li>`
-                : `<li>${w}</li>`;
+                ? `<li><a class="work-link" href="./detalhes.html?type=${type}&title=${encodeURIComponent(w)}">${tc(w)}</a></li>`
+                : `<li>${tc(w)}</li>`;
         }).join('');
         const slide = document.createElement('article');
         slide.className = 'author-slide';
@@ -610,6 +615,7 @@ function renderAuthors(authors, typeByTitle = {}) {
 
         const dot = document.createElement('button');
         dot.className = 'authors-dot';
+        dot.setAttribute('aria-label', author.name);
         dot.dataset.index = i;
         dotsContainer?.appendChild(dot);
     });
@@ -670,19 +676,19 @@ function setupHomeSearch(movies, books, authors) {
     box.appendChild(suggestions);
 
     const items = [
-        ...movies.map(m => ({ type: 'movie', label: m.title, href: `./detalhes.html?type=movie&title=${encodeURIComponent(m.title)}` })),
-        ...books.map(b => ({ type: 'book', label: b.title, href: `./detalhes.html?type=book&title=${encodeURIComponent(b.title)}` })),
+        ...movies.map(m => ({ type: 'movie', label: tc(m.title), href: `./detalhes.html?type=movie&title=${encodeURIComponent(m.title)}` })),
+        ...books.map(b => ({ type: 'book', label: tc(b.title), href: `./detalhes.html?type=book&title=${encodeURIComponent(b.title)}` })),
         ...authors.map(a => ({ type: 'author', label: a.name, href: `./detalhes.html?type=author&name=${encodeURIComponent(a.name)}` }))
     ];
 
-    const typeLabels = { movie: 'Filme', book: 'Livro', author: 'Autor' };
+    const typeLabels = { movie: t('type.movie'), book: t('type.book'), author: t('type.author') };
 
     const updateSuggestions = (q) => {
         suggestions.innerHTML = '';
         if (!q) { suggestions.classList.remove('visible'); return; }
         const matches = items.filter(i => i.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
         if (!matches.length) {
-            suggestions.innerHTML = '<li class="no-suggestion">Nenhum resultado encontrado</li>';
+            suggestions.innerHTML = `<li class="no-suggestion">${t('search.noResults')}</li>`;
         } else {
             matches.forEach(m => {
                 const li = document.createElement('li');
@@ -776,14 +782,14 @@ function setupCatalogSearch(items, kind, grid) {
         suggestions.innerHTML = '';
         if (!q) { suggestions.classList.remove('visible'); return; }
         const matches = items
-            .filter(i => i.title.toLowerCase().includes(q.toLowerCase()))
+            .filter(i => tc(i.title).toLowerCase().includes(q.toLowerCase()))
             .slice(0, 8);
         if (!matches.length) {
-            suggestions.innerHTML = '<li class="no-suggestion">Nenhum resultado encontrado</li>';
+            suggestions.innerHTML = `<li class="no-suggestion">${t('search.noResults')}</li>`;
         } else {
             matches.forEach(m => {
                 const li = document.createElement('li');
-                li.innerHTML = `<a href="./detalhes.html?type=${kind}&title=${encodeURIComponent(m.title)}"><span class="suggestion-label">${m.title}</span></a>`;
+                li.innerHTML = `<a href="./detalhes.html?type=${kind}&title=${encodeURIComponent(m.title)}"><span class="suggestion-label">${tc(m.title)}</span></a>`;
                 suggestions.appendChild(li);
             });
         }
@@ -824,7 +830,7 @@ function loadDetail() {
     const container = document.getElementById('detailContainer');
 
     if (!type || !key) {
-        container.innerHTML = '<p class="detail-error">Item não encontrado.</p>';
+        container.innerHTML = `<p class="detail-error">${t('detail.notFound')}</p>`;
         return;
     }
 
@@ -834,7 +840,7 @@ function loadDetail() {
     const dataMap = { movie: movies, book: books, author: authors };
     const items = dataMap[type];
     if (!items) {
-        container.innerHTML = '<p class="detail-error">Tipo desconhecido.</p>';
+        container.innerHTML = `<p class="detail-error">${t('detail.unknownType')}</p>`;
         return;
     }
 
@@ -842,7 +848,7 @@ function loadDetail() {
     const item = items.find(i => i[matchField] === key);
 
     if (!item) {
-        container.innerHTML = '<p class="detail-error">Item não encontrado.</p>';
+        container.innerHTML = `<p class="detail-error">${t('detail.notFound')}</p>`;
         return;
     }
 
@@ -859,37 +865,38 @@ function loadDetail() {
     bindFavoriteButtons(container);
 }
 
-function renderAuthorDetail(container, author, typeByTitle) {
+function renderAuthorDetail(container, rawAuthor, typeByTitle) {
+    const author = localizeItem('author', rawAuthor);
     document.title = `${author.name} - Authors of Horror`;
 
     const dates = author.deathDate
-        ? `${author.birthDate} / ${author.deathDate}`
-        : author.birthDate;
+        ? `${formatDate(author.birthDate)} / ${formatDate(author.deathDate)}`
+        : formatDate(author.birthDate);
     const datesLabel = author.deathDate
-        ? 'Nascimento / Falecimento'
-        : 'Data de nascimento';
+        ? t('author.birthDeath')
+        : t('author.birth');
 
-    const worksLabel = author.works.length > 1 ? 'Obras Cinematográficas' : 'Obra';
+    const worksLabel = author.works.length > 1 ? t('author.screenWorks') : t('author.work');
     const worksHTML = author.works.map(w => {
-        const t = typeByTitle[w];
-        return t
-            ? `<li><a class="work-link" href="./detalhes.html?type=${t}&title=${encodeURIComponent(w)}">${w}</a></li>`
-            : `<li>${w}</li>`;
+        const workType = typeByTitle[w];
+        return workType
+            ? `<li><a class="work-link" href="./detalhes.html?type=${workType}&title=${encodeURIComponent(w)}">${tc(w)}</a></li>`
+            : `<li>${tc(w)}</li>`;
     }).join('');
 
     const mainWorksHTML = (author.mainWorks && author.mainWorks.length)
         ? `
             <div class="detail-adaptations">
-                <h3>Principais obras literárias</h3>
+                <h3>${t('author.mainWorks')}</h3>
                 <div class="adaptations-grid">
                     ${author.mainWorks.map(w => {
-                        const t = typeByTitle[w.title];
+                        const workType = typeByTitle[w.title];
                         const inner = `
-                            <img src="${w.image}" alt="${w.title}">
-                            <figcaption>${w.title}</figcaption>
+                            <img src="${w.image}" alt="${tc(w.title)}">
+                            <figcaption>${tc(w.title)}</figcaption>
                         `;
-                        return t
-                            ? `<a class="adaptation-item adaptation-link" href="./detalhes.html?type=${t}&title=${encodeURIComponent(w.title)}">${inner}</a>`
+                        return workType
+                            ? `<a class="adaptation-item adaptation-link" href="./detalhes.html?type=${workType}&title=${encodeURIComponent(w.title)}">${inner}</a>`
                             : `<figure class="adaptation-item">${inner}</figure>`;
                     }).join('')}
                 </div>
@@ -906,7 +913,7 @@ function renderAuthorDetail(container, author, typeByTitle) {
                 <h2 class="detail-title">${author.fullName || author.name}</h2>
                 <div class="author-meta">
                     <div class="author-meta-item">
-                        <span class="meta-label">País de origem</span>
+                        <span class="meta-label">${t('author.country')}</span>
                         <span class="meta-value">${author.country || '—'}</span>
                     </div>
                     <div class="author-meta-item">
@@ -925,18 +932,19 @@ function renderAuthorDetail(container, author, typeByTitle) {
     `;
 }
 
-function renderDetail(container, item, type, extras = {}) {
+function renderDetail(container, rawItem, type, extras = {}) {
+    const item = localizeItem(type, rawItem);
     const ratingIcon = type === 'movie'
         ? './images/icons/imdb.png'
         : './images/icons/goodreads.png';
     const ratingAlt = type === 'movie' ? 'IMDb' : 'Goodreads';
     const ratingValue = type === 'movie' ? item.IMDb : item.goodreads;
-    const platformLabel = type === 'movie' ? 'Disponível em' : 'Disponível para leitura em';
+    const availabilityLabel = type === 'movie' ? t('detail.availableOn') : t('detail.availableToRead');
 
     const platformsHTML = Object.entries(item.availability || {})
         .map(([key, available]) => `
             <li class="platform-icon platform-${type} ${available ? 'available' : 'unavailable'}">
-                <img src="${PLATFORM_ICONS[key]}" alt="${PLATFORM_LABELS[key] || key}" title="${PLATFORM_LABELS[key] || key}">
+                <img src="${PLATFORM_ICONS[key]}" alt="${platformLabel(key)}" title="${platformLabel(key)}">
             </li>
         `)
         .join('');
@@ -946,15 +954,14 @@ function renderDetail(container, item, type, extras = {}) {
     const galleryHTML = (item.gallery && item.gallery.length)
         ? `
             <div class="detail-gallery">
-                <h3>Galeria</h3>
+                <h3>${t('detail.gallery')}</h3>
                 <div class="gallery-grid">
                     ${item.gallery.map((g, i) => {
                         const src = typeof g === 'string' ? g : g.src;
-                        const title = typeof g === 'string' ? `${item.title} - imagem ${i + 1}` : g.title;
+                        const title = typeof g === 'string' ? t('detail.galleryImage', { title: item.title, n: i + 1 }) : tc(g.title);
                         return `
                             <figure class="gallery-figure">
                                 <img src="${src}" alt="${title}" class="gallery-item">
-                                <figcaption class="gallery-caption">${title}</figcaption>
                             </figure>
                         `;
                     }).join('')}
@@ -970,13 +977,13 @@ function renderDetail(container, item, type, extras = {}) {
     const adaptationsHTML = (item.adaptations && item.adaptations.length)
         ? `
             <div class="detail-adaptations">
-                <h3>Obras cinematográficas inspiradas</h3>
+                <h3>${t('detail.adaptations')}</h3>
                 <div class="adaptations-grid">
                     ${item.adaptations.map(a => {
                         const matched = movieTitleByNorm[normalize(a.title)];
                         const inner = `
-                            <img src="${a.image}" alt="${a.title}">
-                            <figcaption>${a.title}</figcaption>
+                            <img src="${a.image}" alt="${tc(a.title)}">
+                            <figcaption>${tc(a.title)}</figcaption>
                         `;
                         return matched
                             ? `<a class="adaptation-item adaptation-link" href="./detalhes.html?type=movie&title=${encodeURIComponent(matched)}">${inner}</a>`
@@ -995,18 +1002,18 @@ function renderDetail(container, item, type, extras = {}) {
             <div class="detail-info">
                 <div class="detail-title-row">
                     <h2 class="detail-title">${item.title}</h2>
-                    ${favoriteButtonHTML(type, item.title)}
+                    ${favoriteButtonHTML(type, rawItem.title)}
                 </div>
                 ${item.author ? (((extras.authors || []).some(a => a.name === item.author))
-                    ? `<p class="detail-author">por <a class="detail-author-link" href="./detalhes.html?type=author&name=${encodeURIComponent(item.author)}"><strong>${item.author}</strong></a></p>`
-                    : `<p class="detail-author">por <strong>${item.author}</strong></p>`) : ''}
+                    ? `<p class="detail-author">${t('detail.by')} <a class="detail-author-link" href="./detalhes.html?type=author&name=${encodeURIComponent(item.author)}"><strong>${item.author}</strong></a></p>`
+                    : `<p class="detail-author">${t('detail.by')} <strong>${item.author}</strong></p>`) : ''}
                 <div class="detail-rating">
                     <img class="rating-icon" src="${ratingIcon}" alt="${ratingAlt}" title="${ratingAlt}">
                     <span class="rating-value">${ratingValue || '—'}</span>
                 </div>
                 <p class="detail-description">${item.description || ''}</p>
                 <div class="detail-platforms">
-                    <h3>${platformLabel}:</h3>
+                    <h3>${availabilityLabel}:</h3>
                     <ul class="platforms-list">${platformsHTML}</ul>
                 </div>
             </div>
@@ -1187,11 +1194,12 @@ function renderAuthHeader() {
     const user = getUser();
     if (user) {
         actions.innerHTML = `
+            ${langToggleHTML()}
             <a href="./perfil.html" class="user-avatar" title="${user.firstName || user.username}">
                 ${user.avatar ? `<img src="${user.avatar}" alt="Avatar">` : '<i class="fa-solid fa-user"></i>'}
                 ${user.admin ? '<span class="user-avatar-badge" title="Admin">A</span>' : ''}
             </a>
-            <button class="logout" type="button">Sair</button>
+            <button class="logout" type="button">${t('header.logout')}</button>
         `;
         actions.querySelector('.logout').addEventListener('click', () => {
             clearUser();
@@ -1202,12 +1210,14 @@ function renderAuthHeader() {
         });
     } else {
         actions.innerHTML = `
-            <button class="login" type="button">Login</button>
-            <button class="subscribe" type="button">Subscribe</button>
+            ${langToggleHTML()}
+            <button class="login" type="button">${t('header.login')}</button>
+            <button class="subscribe" type="button">${t('header.subscribe')}</button>
         `;
         actions.querySelector('.login').addEventListener('click', () => openLoginModal('login'));
         actions.querySelector('.subscribe').addEventListener('click', () => openLoginModal('register'));
     }
+    bindLangToggle(actions);
 }
 
 function openLoginModal(initialMode = 'login') {
@@ -1217,52 +1227,52 @@ function openLoginModal(initialMode = 'login') {
     modal.innerHTML = `
         <div class="login-backdrop"></div>
         <div class="login-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-            <button class="login-close" type="button" aria-label="Fechar">&times;</button>
+            <button class="login-close" type="button" aria-label="${t('common.close')}">&times;</button>
             <div class="login-tabs">
-                <button class="login-tab" data-mode="login" type="button">Entrar</button>
-                <button class="login-tab" data-mode="register" type="button">Cadastrar</button>
+                <button class="login-tab" data-mode="login" type="button">${t('login.tabLogin')}</button>
+                <button class="login-tab" data-mode="register" type="button">${t('login.tabRegister')}</button>
             </div>
             <h2 id="loginTitle" class="login-title"></h2>
             <p class="login-subtitle"></p>
 
             <form class="login-form login-form-login" autocomplete="off" hidden>
                 <label class="login-field">
-                    <span>Usuário ou e-mail</span>
-                    <input type="text" name="username" required minlength="2" placeholder="seu usuário ou e-mail">
+                    <span>${t('login.user')}</span>
+                    <input type="text" name="username" required minlength="2" placeholder="${t('login.userPlaceholder')}">
                 </label>
                 <label class="login-field">
-                    <span>Senha</span>
+                    <span>${t('login.password')}</span>
                     <input type="password" name="password" required minlength="1" placeholder="••••••••">
                 </label>
                 <p class="login-feedback" hidden></p>
-                <button class="login-submit" type="submit">Entrar</button>
+                <button class="login-submit" type="submit">${t('login.submit')}</button>
             </form>
 
             <form class="login-form login-form-register" autocomplete="off" hidden>
                 <div class="login-field-row">
                     <label class="login-field">
-                        <span>Nome</span>
-                        <input type="text" name="firstName" required minlength="2" placeholder="João">
+                        <span>${t('register.firstName')}</span>
+                        <input type="text" name="firstName" required minlength="2" placeholder="${t('register.firstNamePlaceholder')}">
                     </label>
                     <label class="login-field">
-                        <span>Sobrenome</span>
-                        <input type="text" name="lastName" required minlength="2" placeholder="Silva">
+                        <span>${t('register.lastName')}</span>
+                        <input type="text" name="lastName" required minlength="2" placeholder="${t('register.lastNamePlaceholder')}">
                     </label>
                 </div>
                 <label class="login-field">
-                    <span>Telefone</span>
+                    <span>${t('register.phone')}</span>
                     <input type="tel" name="phone" required placeholder="(00) 00000-0000">
                 </label>
                 <label class="login-field">
-                    <span>E-mail</span>
-                    <input type="email" name="email" required placeholder="joao@email.com">
+                    <span>${t('register.email')}</span>
+                    <input type="email" name="email" required placeholder="${t('register.emailPlaceholder')}">
                 </label>
                 <label class="login-field">
-                    <span>Senha</span>
+                    <span>${t('login.password')}</span>
                     <input type="password" name="password" required minlength="4" placeholder="••••••••">
                 </label>
                 <p class="login-feedback" hidden></p>
-                <button class="login-submit" type="submit">Cadastrar</button>
+                <button class="login-submit" type="submit">${t('register.submit')}</button>
             </form>
         </div>
     `;
@@ -1296,17 +1306,17 @@ function openLoginModal(initialMode = 'login') {
     let mode = initialMode;
     const setMode = (next) => {
         mode = next;
-        tabs.forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+        tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.mode === mode));
         if (mode === 'login') {
-            title.textContent = 'Bem-vindo de volta';
-            subtitle.textContent = 'Entre com sua conta para continuar';
+            title.textContent = t('login.welcome');
+            subtitle.textContent = t('login.welcomeSub');
             loginForm.hidden = false;
             registerForm.hidden = true;
             clearFeedback(loginForm);
             loginForm.username.focus();
         } else {
-            title.textContent = 'Criar conta';
-            subtitle.textContent = 'Cadastre-se para acessar o site';
+            title.textContent = t('register.title');
+            subtitle.textContent = t('register.sub');
             loginForm.hidden = true;
             registerForm.hidden = false;
             clearFeedback(registerForm);
@@ -1314,7 +1324,7 @@ function openLoginModal(initialMode = 'login') {
         }
     };
 
-    tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode)));
+    tabs.forEach(tab => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
 
     loginForm.addEventListener('submit', e => {
         e.preventDefault();
@@ -1323,7 +1333,7 @@ function openLoginModal(initialMode = 'login') {
         if (!username || !password) return;
         const match = findCredential(username, password);
         if (!match) {
-            showFeedback(loginForm, 'Usuário ou senha incorretos. Cadastre-se se ainda não tem conta.', 'error');
+            showFeedback(loginForm, t('login.error'), 'error');
             return;
         }
         setUser(match);
@@ -1345,7 +1355,7 @@ function openLoginModal(initialMode = 'login') {
         };
         if (!data.firstName || !data.lastName || !data.phone || !data.email || !data.password) return;
         if (usernameExists(data.email)) {
-            showFeedback(registerForm, 'Já existe uma conta com esse e-mail.', 'error');
+            showFeedback(registerForm, t('register.exists'), 'error');
             return;
         }
         // Fecha modal de cadastro e abre o picker de avatar
@@ -1358,7 +1368,7 @@ function openLoginModal(initialMode = 'login') {
             applySidebarVisibility();
             if (document.getElementById('slider')) loadHome();
             if (document.getElementById('detailContainer')) loadDetail();
-        }, { title: 'Escolha sua foto', subtitle: 'Selecione um avatar para finalizar o cadastro' });
+        }, { title: t('avatar.chooseTitle'), subtitle: t('avatar.chooseSub') });
     });
 
     setMode(initialMode);
@@ -1379,7 +1389,7 @@ function loadFavoritesPage() {
     const renderList = () => {
         const favs = getFavorites(user.username);
         if (!favs.length) {
-            container.innerHTML = '<p class="empty-state">Você ainda não possui itens favoritos cadastrados.</p>';
+            container.innerHTML = `<p class="empty-state">${t('fav.empty')}</p>`;
             return;
         }
         const movies = getMovies();
@@ -1387,11 +1397,11 @@ function loadFavoritesPage() {
         const items = favs.map(f => {
             const list = f.type === 'movie' ? movies : books;
             const item = list.find(i => i.title === f.key);
-            return item ? { ...item, _type: f.type } : null;
+            return item ? { ...localizeItem(f.type, item), _key: item.title, _type: f.type } : null;
         }).filter(Boolean);
 
         if (!items.length) {
-            container.innerHTML = '<p class="empty-state">Você ainda não possui itens favoritos cadastrados.</p>';
+            container.innerHTML = `<p class="empty-state">${t('fav.empty')}</p>`;
             return;
         }
 
@@ -1399,7 +1409,7 @@ function loadFavoritesPage() {
             <div class="favorites-grid">
                 ${items.map(item => `
                     <article class="favorite-card">
-                        <a href="./detalhes.html?type=${item._type}&title=${encodeURIComponent(item.title)}">
+                        <a href="./detalhes.html?type=${item._type}&title=${encodeURIComponent(item._key)}">
                             <img src="${item.image}" alt="${item.alt || item.title}">
                             <div class="favorite-info">
                                 <h3>${item.title}</h3>
@@ -1407,8 +1417,8 @@ function loadFavoritesPage() {
                             </div>
                         </a>
                         <button class="favorite-remove" type="button"
-                                data-fav-type="${item._type}" data-fav-key="${encodeURIComponent(item.title)}">
-                            Remover dos favoritos
+                                data-fav-type="${item._type}" data-fav-key="${encodeURIComponent(item._key)}">
+                            ${t('fav.remove')}
                         </button>
                     </article>
                 `).join('')}
@@ -1434,7 +1444,7 @@ function loadCrudPage() {
     const user = getUser();
     if (!user) { window.location.href = './index.html'; return; }
     if (!user.admin) {
-        container.innerHTML = '<p class="empty-state">Acesso restrito a administradores.</p>';
+        container.innerHTML = `<p class="empty-state">${t('crud.restricted')}</p>`;
         return;
     }
 
@@ -1443,44 +1453,44 @@ function loadCrudPage() {
     const getter = { movie: getMovies, book: getBooks, author: getAuthors, user: getUsers };
     const setter = { movie: setMovies, book: setBooks, author: setAuthors, user: setUsers };
     const keyField = { movie: 'title', book: 'title', author: 'name', user: 'username' };
-    const label = { movie: 'Filmes', book: 'Livros', author: 'Autores', user: 'Usuários' };
-    const labelSingular = { movie: 'filme', book: 'livro', author: 'autor', user: 'usuário' };
+    const label = type => t(`crud.tab.${type}`);
+    const labelSingular = type => t(`crud.singular.${type}`);
 
     const renderItemForm = () => {
         if (currentType === 'user') {
             return `
                 <form class="crud-form" autocomplete="off">
-                    <h3 class="crud-form-title">Adicionar novo usuário</h3>
+                    <h3 class="crud-form-title">${t('crud.addUser')}</h3>
                     <div class="crud-form-grid">
-                        <label><span>Nome</span><input name="firstName" required></label>
-                        <label><span>Sobrenome</span><input name="lastName" required></label>
-                        <label><span>Telefone</span><input name="phone" required></label>
-                        <label><span>E-mail (login)</span><input type="email" name="email" required></label>
-                        <label><span>Senha</span><input type="password" name="password" required minlength="4"></label>
+                        <label><span>${t('register.firstName')}</span><input name="firstName" required></label>
+                        <label><span>${t('register.lastName')}</span><input name="lastName" required></label>
+                        <label><span>${t('register.phone')}</span><input name="phone" required></label>
+                        <label><span>${t('crud.emailLogin')}</span><input type="email" name="email" required></label>
+                        <label><span>${t('login.password')}</span><input type="password" name="password" required minlength="4"></label>
                         <label class="full crud-form-checkbox">
                             <input type="checkbox" name="admin">
-                            <span>Marcar como administrador</span>
+                            <span>${t('crud.markAdmin')}</span>
                         </label>
-                        <label class="full"><span>Avatar (opcional)</span>
+                        <label class="full"><span>${t('crud.avatarOptional')}</span>
                             <select name="avatar">
-                                <option value="">Sem avatar</option>
+                                <option value="">${t('crud.noAvatar')}</option>
                                 ${AVATARS.map(a => `<option value="${a.src}">${a.name}</option>`).join('')}
                             </select>
                         </label>
                     </div>
-                    <button class="crud-submit" type="submit">Adicionar</button>
+                    <button class="crud-submit" type="submit">${t('crud.add')}</button>
                 </form>
             `;
         }
         return `
             <form class="crud-form" autocomplete="off">
-                <h3 class="crud-form-title">Adicionar novo ${labelSingular[currentType]}</h3>
+                <h3 class="crud-form-title">${t('crud.addItem', { type: labelSingular(currentType) })}</h3>
                 <div class="crud-form-grid">
-                    <label><span>${currentType === 'author' ? 'Nome' : 'Título'}</span><input name="key" required></label>
-                    <label><span>URL da imagem</span><input name="image" required placeholder="./images/..."></label>
-                    <label class="full"><span>Descrição</span><textarea name="description" rows="3"></textarea></label>
+                    <label><span>${currentType === 'author' ? t('crud.name') : t('crud.title')}</span><input name="key" required></label>
+                    <label><span>${t('crud.imageUrl')}</span><input name="image" required placeholder="./images/..."></label>
+                    <label class="full"><span>${t('crud.description')}</span><textarea name="description" rows="3"></textarea></label>
                 </div>
-                <button class="crud-submit" type="submit">Adicionar</button>
+                <button class="crud-submit" type="submit">${t('crud.add')}</button>
             </form>
         `;
     };
@@ -1497,8 +1507,8 @@ function loadCrudPage() {
                         <p class="crud-item-desc">${u.email || u.username}${u.phone ? ' · ' + u.phone : ''}</p>
                     </div>
                     <div class="crud-item-actions">
-                        <button class="crud-edit" type="button" data-index="${i}">Editar</button>
-                        <button class="crud-delete" type="button" data-index="${i}">Excluir</button>
+                        <button class="crud-edit" type="button" data-index="${i}">${t('crud.edit')}</button>
+                        <button class="crud-delete" type="button" data-index="${i}">${t('crud.delete')}</button>
                     </div>
                 </li>
             `).join('');
@@ -1511,8 +1521,8 @@ function loadCrudPage() {
                     <p class="crud-item-desc">${(it.description || '').slice(0, 120)}${(it.description || '').length > 120 ? '…' : ''}</p>
                 </div>
                 <div class="crud-item-actions">
-                    <button class="crud-edit" type="button" data-index="${i}">Editar</button>
-                    <button class="crud-delete" type="button" data-index="${i}">Excluir</button>
+                    <button class="crud-edit" type="button" data-index="${i}">${t('crud.edit')}</button>
+                    <button class="crud-delete" type="button" data-index="${i}">${t('crud.delete')}</button>
                 </div>
             </li>
         `).join('');
@@ -1522,12 +1532,12 @@ function loadCrudPage() {
         const items = getter[currentType]();
         container.innerHTML = `
             <div class="crud-tabs">
-                ${['movie','book','user'].map(t => `
-                    <button class="crud-tab ${t === currentType ? 'active' : ''}" data-type="${t}" type="button">${label[t]}</button>
+                ${['movie','book','user'].map(type => `
+                    <button class="crud-tab ${type === currentType ? 'active' : ''}" data-type="${type}" type="button">${label(type)}</button>
                 `).join('')}
             </div>
             ${renderItemForm()}
-            <h3 class="crud-list-title">${currentType === 'user' ? 'Usuários cadastrados' : 'Itens cadastrados'} (${items.length})</h3>
+            <h3 class="crud-list-title">${currentType === 'user' ? t('crud.usersList') : t('crud.itemsList')} (${items.length})</h3>
             <ul class="crud-list">
                 ${renderItemList(items)}
             </ul>
@@ -1555,7 +1565,7 @@ function loadCrudPage() {
                 };
                 if (!newUser.firstName || !newUser.email || !newUser.password) return;
                 if (list.some(u => u.username.toLowerCase() === newUser.username.toLowerCase())) {
-                    alert('Já existe um usuário com esse e-mail.');
+                    alert(t('crud.userExists'));
                     return;
                 }
                 list.push(newUser);
@@ -1572,7 +1582,7 @@ function loadCrudPage() {
             };
             if (!newItem[keyField[currentType]] || !newItem.image) return;
             if (list.some(i => i[keyField[currentType]] === newItem[keyField[currentType]])) {
-                alert('Já existe um item com esse identificador.');
+                alert(t('crud.itemExists'));
                 return;
             }
             list.push(newItem);
@@ -1585,10 +1595,10 @@ function loadCrudPage() {
                 const list = getter[currentType]();
                 const item = list[Number(btn.dataset.index)];
                 if (currentType === 'user' && item.username === user.username) {
-                    alert('Você não pode excluir seu próprio usuário.');
+                    alert(t('crud.cantDeleteSelf'));
                     return;
                 }
-                if (!confirm('Excluir este item?')) return;
+                if (!confirm(t('crud.confirmDelete'))) return;
                 list.splice(Number(btn.dataset.index), 1);
                 setter[currentType](list);
                 render();
@@ -1602,24 +1612,24 @@ function loadCrudPage() {
                 const item = list[idx];
 
                 if (currentType === 'user') {
-                    const newFirstName = prompt('Nome:', item.firstName || '');
+                    const newFirstName = prompt(t('crud.promptFirstName'), item.firstName || '');
                     if (newFirstName === null) return;
-                    const newLastName = prompt('Sobrenome:', item.lastName || '');
+                    const newLastName = prompt(t('crud.promptLastName'), item.lastName || '');
                     if (newLastName === null) return;
-                    const newPhone = prompt('Telefone:', item.phone || '');
+                    const newPhone = prompt(t('crud.promptPhone'), item.phone || '');
                     if (newPhone === null) return;
-                    const newAdmin = confirm('Este usuário deve ser ADMINISTRADOR?\n(OK = sim, Cancelar = não)');
+                    const newAdmin = confirm(t('crud.promptAdmin'));
                     list[idx] = { ...item, firstName: newFirstName.trim(), lastName: newLastName.trim(), phone: newPhone.trim(), admin: newAdmin };
                     setter.user(list);
                     render();
                     return;
                 }
 
-                const newKey = prompt(`${keyField[currentType]}:`, item[keyField[currentType]]);
+                const newKey = prompt(currentType === 'author' ? t('crud.promptName') : t('crud.promptTitle'), item[keyField[currentType]]);
                 if (newKey === null) return;
-                const newImage = prompt('imagem (URL):', item.image);
+                const newImage = prompt(t('crud.promptImage'), item.image);
                 if (newImage === null) return;
-                const newDesc = prompt('descrição:', item.description || '');
+                const newDesc = prompt(t('crud.promptDescription'), item.description || '');
                 if (newDesc === null) return;
                 list[idx] = { ...item, [keyField[currentType]]: newKey.trim(), image: newImage.trim(), description: newDesc.trim() };
                 setter[currentType](list);
@@ -1635,14 +1645,14 @@ function loadCrudPage() {
 
 function openAvatarPickerModal(currentSrc, onChoose, labels = {}) {
     if (document.querySelector('.login-modal')) return;
-    const title = labels.title || 'Trocar foto';
-    const subtitle = labels.subtitle || 'Escolha um novo avatar';
+    const title = labels.title || t('avatar.changeTitle');
+    const subtitle = labels.subtitle || t('avatar.changeSub');
     const modal = document.createElement('div');
     modal.className = 'login-modal';
     modal.innerHTML = `
         <div class="login-backdrop"></div>
         <div class="login-card avatar-modal" role="dialog" aria-modal="true">
-            <button class="login-close" type="button" aria-label="Fechar">&times;</button>
+            <button class="login-close" type="button" aria-label="${t('common.close')}">&times;</button>
             <h2 class="login-title">${title}</h2>
             <p class="login-subtitle">${subtitle}</p>
             <div class="avatar-picker avatar-picker-modal">
@@ -1689,18 +1699,18 @@ function loadProfilePage() {
 
         container.innerHTML = `
             <div class="profile-card">
-                <button class="profile-avatar" type="button" title="Trocar foto de perfil">
+                <button class="profile-avatar" type="button" title="${t('profile.changePhoto')}">
                     ${full.avatar ? `<img src="${full.avatar}" alt="Avatar">` : '<i class="fa-solid fa-user"></i>'}
                     <span class="profile-avatar-overlay"><i class="fa-solid fa-camera"></i></span>
                 </button>
                 <h2 class="profile-name">${displayName}${full.admin ? ' <span class="admin-badge">admin</span>' : ''}</h2>
                 <ul class="profile-info">
-                    <li><span>Login</span><strong>${full.username}</strong></li>
-                    ${full.firstName ? `<li><span>Nome</span><strong>${full.firstName}</strong></li>` : ''}
-                    ${full.lastName ? `<li><span>Sobrenome</span><strong>${full.lastName}</strong></li>` : ''}
-                    ${full.email ? `<li><span>E-mail</span><strong>${full.email}</strong></li>` : ''}
-                    ${full.phone ? `<li><span>Telefone</span><strong>${full.phone}</strong></li>` : ''}
-                    <li><span>Tipo</span><strong>${full.admin ? 'Administrador' : 'Usuário comum'}</strong></li>
+                    <li><span>${t('profile.login')}</span><strong>${full.username}</strong></li>
+                    ${full.firstName ? `<li><span>${t('register.firstName')}</span><strong>${full.firstName}</strong></li>` : ''}
+                    ${full.lastName ? `<li><span>${t('register.lastName')}</span><strong>${full.lastName}</strong></li>` : ''}
+                    ${full.email ? `<li><span>${t('register.email')}</span><strong>${full.email}</strong></li>` : ''}
+                    ${full.phone ? `<li><span>${t('register.phone')}</span><strong>${full.phone}</strong></li>` : ''}
+                    <li><span>${t('profile.type')}</span><strong>${full.admin ? t('profile.admin') : t('profile.regular')}</strong></li>
                 </ul>
             </div>
         `;
@@ -1752,6 +1762,7 @@ function applySidebarVisibility() {
 
 document.addEventListener('DOMContentLoaded', () => {
     seedStores();
+    applyStaticTranslations();
     setupSidebar();
     renderAuthHeader();
     applySidebarVisibility();

@@ -3,37 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Catálogo de Livros - Authors of Horror</title>
+    <title data-i18n="title.books">Catálogo de Livros - Authors of Horror</title>
     <link rel="stylesheet" href="./assets/css/styles.css">
+    <script src="./assets/i18n.js" defer></script>
     <script src="./assets/app.js" defer></script>
     <script src="https://kit.fontawesome.com/61912f5026.js" crossorigin="anonymous"></script>
 </head>
 <body>
 
     <aside class="sidebar">
-        <button class="sidebar-toggle" aria-label="Abrir menu" type="button">
+        <button class="sidebar-toggle" aria-label="Abrir menu" data-i18n-aria-label="nav.menu" type="button">
             <i class="fa-solid fa-bars"></i>
         </button>
         <nav class="icons_profile">
             <a href="./perfil.html" class="side-link">
                 <i class="fa-solid fa-circle-user"></i>
-                <span>Perfil</span>
+                <span data-i18n="nav.profile">Perfil</span>
             </a>
             <a href="./livros.html" class="side-link">
                 <i class="fa-solid fa-book"></i>
-                <span>Livros</span>
+                <span data-i18n="nav.books">Livros</span>
             </a>
             <a href="./filmes.html" class="side-link">
                 <i class="fa-solid fa-film"></i>
-                <span>Filmes</span>
+                <span data-i18n="nav.movies">Filmes</span>
             </a>
             <a href="./favoritos.html" class="side-link side-link-fav">
                 <i class="fa-solid fa-star"></i>
-                <span>Favoritos</span>
+                <span data-i18n="nav.favorites">Favoritos</span>
             </a>
             <a href="./cadastro.html" class="side-link side-link-admin">
                 <i class="fa-solid fa-plus"></i>
-                <span>Cadastro</span>
+                <span data-i18n="nav.manage">Cadastro</span>
             </a>
         </nav>
     </aside>
@@ -49,15 +50,15 @@
     <main>
 
         <div class="search-box">
-            <input type="text" placeholder="Buscar">
+            <input type="text" placeholder="Buscar" data-i18n-placeholder="search.placeholder">
         </div>
 
         <section class="books-section">
-            <a href="./index.html" class="back-link">&larr; Voltar</a>
-            <h2>Catálogo de Livros</h2>
+            <a href="./index.html" class="back-link" data-i18n="common.back">&larr; Voltar</a>
+            <h2 data-i18n="page.booksCatalog">Catálogo de Livros</h2>
             <div class="books-grid" id="catalogGrid" data-kind="book"></div>
-            <p class="empty-state" id="catalogEmpty" style="display:none">Nenhum livro adicionado ao catálogo ainda.</p>
-            <p class="empty-state" id="catalogNoResult" style="display:none">Nenhum livro encontrado para sua busca.</p>
+            <p class="empty-state" id="catalogEmpty" style="display:none" data-i18n="catalog.booksEmpty">Nenhum livro adicionado ao catálogo ainda.</p>
+            <p class="empty-state" id="catalogNoResult" style="display:none" data-i18n="catalog.booksNoResult">Nenhum livro encontrado para sua busca.</p>
         </section>
 
     </main>
@@ -65,10 +66,10 @@
     <footer>
         <p>&copy; 2026 Authors of Horror</p>
         <div class="footer-student">
-            <p><strong>Aluno:</strong> Filipe Caldeira Sales Souza</p>
-            <p><strong>Curso:</strong> Sistemas de Informação</p>
-            <p><strong>Turno:</strong> Noite</p>
-            <p><strong>Matrícula:</strong> 913438</p>
+            <p><strong data-i18n="student.student">Aluno:</strong> Filipe Caldeira Sales Souza</p>
+            <p><strong data-i18n="student.course">Curso:</strong> <span data-i18n="student.courseValue">Sistemas de Informação</span></p>
+            <p><strong data-i18n="student.shift">Turno:</strong> <span data-i18n="student.shiftValue">Noite</span></p>
+            <p><strong data-i18n="student.id">Matrícula:</strong> 913438</p>
         </div>
     </footer>
 
